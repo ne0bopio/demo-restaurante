@@ -34,7 +34,7 @@ Una página de aterrizaje (single-page) con scroll continuo, diseñada para vers
 
 ## ¿Qué hay que cambiar para hacerlo real?
 
-Todo es texto editable directamente en `demo.html`:
+Todo es texto editable directamente en `index.html`:
 
 | Sección | Qué cambiar | Dónde está en el código |
 |---|---|---|
@@ -63,7 +63,7 @@ El botón "Pagar $X.XX con Stripe" usa **Stripe Payment Links** — la integraci
    - Precio fijo (o "customer chooses what to pay" si querés que matchee el total dinámico)
    - Aceptar tarjetas + Apple Pay + Google Pay (default)
 3. Copiá el URL que te genera (será algo como `https://buy.stripe.com/test_aBcD123...`)
-4. En `demo.html`, buscá la constante `STRIPE_PAYMENT_LINK` (cerca del fin del archivo) y reemplazá el placeholder.
+4. En `index.html`, buscá la constante `STRIPE_PAYMENT_LINK` (cerca del fin del archivo) y reemplazá el placeholder.
 5. Cuando estés listo para producción: repetí el proceso en modo live (sin "test/" en el URL del dashboard) y cambiá el link.
 
 **Nota sobre el total dinámico:** el carrito recalcula el total en vivo, pero Stripe Payment Links cobra el monto del Payment Link (no el del carrito). Para hacer match perfecto, lo más limpio es:

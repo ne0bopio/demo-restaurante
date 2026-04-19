@@ -29,7 +29,7 @@ Una landing page de demostración construida por [NeoBop](https://neobop.io) par
 
 ```
 demo-restaurante/
-├── demo.html          ← deliverable principal (~74KB)
+├── index.html          ← deliverable principal (~74KB)
 ├── brief.md           ← brief para el cliente (qué es, qué se cambia, costos)
 ├── design-spec.md     ← spec interna (tokens, componentes, motion)
 ├── images/            ← 9 fotos placeholder de Wikimedia Commons
@@ -41,21 +41,21 @@ demo-restaurante/
 Es un solo archivo HTML. Abrelo en el navegador:
 
 ```bash
-open demo.html
+open index.html
 ```
 
 O con un server local para que el importmap de Three.js cargue sin issues de CORS:
 
 ```bash
 python3 -m http.server 8000
-# luego abrir http://localhost:8000/demo.html
+# luego abrir http://localhost:8000/index.html
 ```
 
 ## Cómo personalizarlo
 
 Ver [`brief.md`](./brief.md) para la lista completa de qué se edita y dónde. En resumen:
 
-- **Nombre del restaurante:** buscar `Demo Restaurante` en `demo.html`
+- **Nombre del restaurante:** buscar `Demo Restaurante` en `index.html`
 - **Dirección, teléfono, email, horario:** sección `Visítanos` y footer
 - **Platos:** los 9 `<article class="dish">` en la sección `La Carta`
 - **Stripe Payment Link:** constante `STRIPE_PAYMENT_LINK` cerca del fin del archivo
