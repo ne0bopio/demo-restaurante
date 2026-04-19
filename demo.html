@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demo Restaurante — Comida callejera de Bogotá</title>
+<meta name="description" content="Demo Restaurante — Arepas, empanadas, chorizo. Comida callejera de Bogotá en Hudson County, NJ." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bricolage+Grotesque:opsz,wght@12..96,300..800&family=Caveat:wght@400..700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+
+<style>
+  :root{
+    --bg:#0B0B10;
+    --surface:#14141C;
+    --surface-2:#1B1B26;
+    --line:rgba(245,242,234,0.08);
+    --line-strong:rgba(245,242,234,0.18);
+    --text:#F5F2EA;
+    --text-dim:rgba(245,242,234,0.62);
+    --text-mute:rgba(245,242,234,0.38);
+    --yellow:#FFD24A;
+    --yellow-deep:#E8B92E;
+    --red:#E63946;
+    --blue:#1D3FB8;
+    --display:"Anton","Oswald",sans-serif;
+    --body:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+    --script:"Caveat",cursive;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--body);font-weight:380;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  body{overflow-x:hidden;font-size:17px;line-height:1.55;letter-spacing:-0.005em}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+
+  /* Film grain overlay */
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:100;opacity:0.06;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  }
+
+  .mono{font-family:var(--mono);font-size:11px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500}
+  .display{font-family:var(--display);text-transform:uppercase;letter-spacing:-0.01em;line-height:0.88}
+  .script{font-family:var(--script);letter-spacing:-0.01em}
+
+  /* ── NAV ────────────────────────────────────────── */
+  .nav-wrap{position:fixed;top:18px;left:0;right:0;z-index:60;display:flex;justify-content:center;pointer-events:none}
+  .nav{pointer-events:auto;display:flex;align-items:center;gap:6px;background:rgba(11,11,16,0.72);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid var(--line);border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 20px 60px -20px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.04)}
+  .nav-brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:18px;letter-spacing:0.04em;text-transform:uppercase;padding-right:18px;border-right:1px solid var(--line);white-space:nowrap}
+  .nav-brand .dot{width:10px;height:10px;border-radius:999px;background:var(--yellow);box-shadow:0 0 0 3px rgba(255,210,74,0.18)}
+  .nav-links{display:flex;gap:2px;padding:0 6px}
+  .nav-links a{padding:10px 14px;font-size:13px;color:var(--text-dim);border-radius:999px;transition:color .2s,background .2s;font-weight:450}
+  .nav-links a:hover{color:var(--text);background:rgba(245,242,234,0.04)}
+  .nav-cta{margin-left:4px;background:var(--yellow);color:#141008;padding:11px 18px;border-radius:999px;font-weight:600;font-size:13px;letter-spacing:0.01em;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .2s;display:inline-flex;align-items:center;gap:8px}
+  .nav-cta:hover{background:#FFE07A;transform:translateY(-1px)}
+  .nav-cta svg{width:12px;height:12px}
+  @media (max-width:760px){
+    .nav-links{display:none}
+    .nav-brand{border-right:none;padding-right:6px}
+  }
+
+  /* ── LAYOUT ─────────────────────────────────────── */
+  .wrap{max-width:1360px;margin:0 auto;padding:0 40px}
+  @media (max-width:720px){ .wrap{padding:0 22px} }
+
+  section{position:relative}
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--text-mute)}
+  .eyebrow::before{content:"";width:22px;height:1px;background:var(--yellow);display:inline-block}
+
+  /* ── HERO ───────────────────────────────────────── */
+  .hero{min-height:100vh;padding:140px 0 80px;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+  .hero-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.28}
+  .hero > .wrap{position:relative;z-index:1}
+
+  /* 12-col grid → 7/5 asymmetric split (text-heavy left, dish right) */
+  .hero-grid{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:start;padding-top:40px}
+  @media (max-width:1080px){ .hero-grid{grid-template-columns:1fr;gap:32px} }
+
+  .hero-left{display:flex;flex-direction:column;gap:32px;min-width:0}
+  .hero-right{position:relative;min-width:0;align-self:center}
+
+  .hero h1{font-family:var(--display);font-size:clamp(48px,7.2vw,118px);line-height:0.9;letter-spacing:-0.015em;text-transform:uppercase;margin:0;font-weight:400;overflow-wrap:break-word}
+  .hero h1 .line{display:block;overflow:hidden}
+  .hero h1 .line span{display:inline-block;transform:translateY(110%);animation:riseIn 1s cubic-bezier(.2,.8,.2,1) forwards}
+  .hero h1 .l2 span{animation-delay:.12s}
+  .hero h1 .l3 span{animation-delay:.22s}
+  .hero h1 .accent{color:var(--yellow);font-style:italic;font-family:var(--display);position:relative}
+  .hero h1 .accent::after{content:"";position:absolute;right:-0.14em;top:0.22em;width:0.18em;height:0.18em;border-radius:999px;background:var(--red)}
+  @keyframes riseIn{to{transform:translateY(0)}}
+
+  .hero-graphic{display:flex;flex-direction:column;gap:18px;max-width:520px}
+  .hg-caption{display:flex;align-items:flex-start;gap:10px;font-family:var(--mono);font-size:11px;letter-spacing:0.14em;color:var(--text-mute);text-transform:uppercase;line-height:1.6}
+  .hg-ast{color:var(--yellow);font-family:var(--display);font-size:24px;line-height:0.7;margin-top:2px}
+
+  .hero-tag{font-family:var(--mono);font-size:11px;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-mute);display:flex;align-items:center;gap:14px}
+  .hero-tag .pip{width:6px;height:6px;border-radius:999px;background:var(--red);animation:blink 1.6s infinite}
+  @keyframes blink{0%,60%{opacity:1}70%,100%{opacity:0.2}}
+
+  .hero-ctas{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:16px 22px;border-radius:999px;font-weight:600;font-size:14px;letter-spacing:0.01em;transition:transform .3s cubic-bezier(.2,.8,.2,1),background .2s,border-color .2s}
+  .btn-primary{background:var(--yellow);color:#141008}
+  .btn-primary:hover{background:#FFE07A;transform:translateY(-2px)}
+  .btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line-strong)}
+  .btn-ghost:hover{background:rgba(245,242,234,0.04);border-color:var(--text-dim)}
+  .btn svg{width:14px;height:14px}
+
+  .social-proof{display:flex;gap:24px;margin-top:6px;align-items:center;flex-wrap:wrap}
+  .avatars{display:flex}
+  .avatars div{width:26px;height:26px;border-radius:50%;border:2px solid var(--bg)}
+  .avatars div+div{margin-left:-8px}
+  .avatars .a1{background:linear-gradient(135deg,#E63946,#8B1B27)}
+  .avatars .a2{background:linear-gradient(135deg,#FFD24A,#C89A28)}
+  .avatars .a3{background:linear-gradient(135deg,#1D3FB8,#0E1D5C)}
+  .reviews{font-size:13px;color:var(--text-dim)}
+  .reviews strong{color:var(--text);font-weight:600}
+
+  /* Hero visual — 3D dish (now a grid item in .hero-right) */
+  .hero-visual{position:relative;width:100%;aspect-ratio:1;pointer-events:auto}
+  @media (max-width:1080px){ .hero-visual{width:min(480px,92vw);margin:0 auto} }
+  .dish-3d{width:100%;height:100%;display:block}
+  .dish-fallback{width:100%;height:auto;animation:floatY 7s ease-in-out infinite}
+  @keyframes floatY{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+
+  .sticker{position:absolute;z-index:3;font-family:var(--mono);font-size:10px;letter-spacing:0.18em;text-transform:uppercase;padding:6px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(6px)}
+  .stk-1{top:60px;left:20px;background:rgba(255,210,74,0.16);color:var(--yellow);border:1px solid rgba(255,210,74,0.3)}
+  .stk-2{bottom:80px;right:20px;background:rgba(230,57,70,0.16);color:#FF8A8A;border:1px solid rgba(230,57,70,0.35)}
+  .stk-3{top:20px;right:20px;background:rgba(29,63,184,0.22);color:#98B0FF;border:1px solid rgba(29,63,184,0.45)}
+
+  .hero-foot{display:flex;align-items:center;justify-content:space-between;padding-top:80px;border-top:1px solid var(--line);margin-top:80px;gap:40px;flex-wrap:wrap}
+  .hero-foot-item{display:flex;flex-direction:column;gap:4px}
+  .hero-foot-item .k{font-family:var(--mono);font-size:10px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase}
+  .hero-foot-item .v{font-family:var(--display);font-size:28px;letter-spacing:-0.01em}
+
+  /* ── MARQUEE (tilted) ───────────────────────────── */
+  .marquee{background:var(--yellow);color:#141008;padding:22px 0;overflow:hidden;border-top:1px solid #141008;border-bottom:1px solid #141008;position:relative;transform:rotate(-1.2deg);margin:40px -20px}
+  .marquee-track{display:flex;gap:48px;animation:slide 34s linear infinite;white-space:nowrap;will-change:transform}
+  .marquee span{font-family:var(--display);font-size:54px;letter-spacing:0.02em;text-transform:uppercase;display:inline-flex;align-items:center;gap:48px}
+  .marquee .star{color:#141008;font-size:38px;transform:translateY(-4px)}
+  @keyframes slide{to{transform:translateX(-50%)}}
+
+  /* ── SECTION HEAD ───────────────────────────────── */
+  .sec-head{padding:120px 0 56px}
+  .sec-head .num{font-family:var(--mono);font-size:11px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase;margin-bottom:22px;display:flex;align-items:center;gap:14px}
+  .sec-head .num::before{content:"";width:22px;height:1px;background:var(--yellow)}
+  .sec-head h2{font-family:var(--display);font-size:clamp(52px,9.5vw,148px);line-height:0.88;letter-spacing:-0.015em;text-transform:uppercase;margin:0;font-weight:400;overflow-wrap:break-word}
+  .sec-head h2 .ital{font-style:italic;color:var(--yellow)}
+
+  /* ── CARTA ──────────────────────────────────────── */
+  .menu-group{border-top:1px solid var(--line);padding:40px 0}
+  .menu-group-head{display:grid;grid-template-columns:180px 1fr auto;gap:40px;align-items:baseline;margin-bottom:34px}
+  .menu-group-head .num{font-family:var(--mono);font-size:11px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase}
+  .menu-group-head h3{font-family:var(--display);font-size:64px;line-height:0.9;letter-spacing:-0.01em;text-transform:uppercase;margin:0;font-weight:400}
+  .menu-group-head .note{font-family:var(--mono);font-size:11px;color:var(--text-mute);letter-spacing:0.12em;text-transform:uppercase}
+  @media (max-width:720px){ .menu-group-head{grid-template-columns:1fr;gap:10px} .menu-group-head h3{font-size:48px} }
+
+  .dishes{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  @media (max-width:960px){ .dishes{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:640px){ .dishes{grid-template-columns:1fr} }
+
+  .dish{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .3s,background .3s;cursor:pointer}
+  .dish:hover{transform:translateY(-6px);border-color:rgba(255,210,74,0.3);background:var(--surface-2)}
+  .dish-photo{aspect-ratio:4/3;position:relative;overflow:hidden;background:#0f0f15}
+  .dish-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.2,1);filter:saturate(1.05) contrast(1.02)}
+  .dish:hover .dish-img{transform:scale(1.06)}
+  .dish-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 60%,rgba(11,11,16,0.5));pointer-events:none}
+  .dish-body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:10px}
+  .dish-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px;min-width:0}
+  .dish-top .dish-name{flex:1;min-width:0}
+  .dish-name{font-family:var(--display);font-size:24px;letter-spacing:0.005em;text-transform:uppercase;font-weight:400;line-height:1.02}
+  .dish-price{font-family:var(--mono);font-size:14px;color:var(--yellow);font-weight:600;letter-spacing:0.02em}
+  .dish-desc{font-size:14px;color:var(--text-dim);line-height:1.5}
+  .dish-tag{position:absolute;top:14px;left:14px;background:var(--red);color:#fff;padding:5px 10px;border-radius:999px;font-family:var(--mono);font-size:9px;letter-spacing:0.18em;text-transform:uppercase;font-weight:600;box-shadow:0 6px 14px rgba(230,57,70,0.4)}
+
+  /* ── ORDER ──────────────────────────────────────── */
+  .order-wrap{padding:60px 0 140px}
+  .order-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:60px;align-items:start}
+  @media (max-width:900px){ .order-grid{grid-template-columns:1fr} }
+
+  .order-lede p{color:var(--text-dim);max-width:440px;line-height:1.6;margin:0 0 30px}
+  .order-perks{display:flex;flex-direction:column;gap:14px;margin-top:30px}
+  .perk{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+  .perk-icon{width:34px;height:34px;border-radius:10px;background:rgba(255,210,74,0.12);display:grid;place-items:center;color:var(--yellow);flex-shrink:0}
+  .perk-icon svg{width:16px;height:16px}
+  .perk-text{font-size:14px;color:var(--text-dim)}
+  .perk-text strong{color:var(--text);display:block;font-weight:600;font-size:14px;margin-bottom:2px}
+
+  /* Receipt — styled like a real thermal receipt */
+  .receipt-tilt{perspective:1400px;transform-style:preserve-3d}
+  .receipt{background:#F5F2EA;color:#141008;border-radius:6px;padding:36px 32px 26px;font-family:var(--mono);font-size:13px;line-height:1.7;position:relative;box-shadow:0 40px 80px -20px rgba(0,0,0,0.5);transform:rotate(-0.6deg) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .12s cubic-bezier(.2,.8,.2,1),box-shadow .25s;transform-style:preserve-3d;will-change:transform}
+  .receipt-tilt:hover .receipt{box-shadow:0 60px 120px -20px rgba(0,0,0,0.7),0 0 60px -10px rgba(255,210,74,0.15)}
+  .receipt::before,.receipt::after{content:"";position:absolute;left:0;right:0;height:14px;background-image:radial-gradient(circle at 7px 7px,var(--bg) 5px,transparent 5.5px);background-size:14px 14px;background-repeat:repeat-x}
+  .receipt::before{top:-7px}
+  .receipt::after{bottom:-7px}
+  .r-head{text-align:center;border-bottom:1px dashed #141008;padding-bottom:16px;margin-bottom:16px}
+  .r-head .brand{font-family:var(--display);font-size:32px;letter-spacing:0.04em;text-transform:uppercase;line-height:1}
+  .r-head .addr{font-size:11px;margin-top:8px;letter-spacing:0.08em;opacity:0.7}
+  .r-meta{display:flex;justify-content:space-between;font-size:11px;letter-spacing:0.08em;opacity:0.7;margin-bottom:10px}
+  .r-row{display:flex;justify-content:space-between;padding:6px 0;gap:20px}
+  .r-row .n{opacity:0.9}
+  .r-sep{border-top:1px dashed #141008;margin:14px 0}
+  .r-total{display:flex;justify-content:space-between;font-family:var(--display);font-size:28px;letter-spacing:-0.005em;text-transform:uppercase}
+  .r-foot{text-align:center;font-size:10px;letter-spacing:0.14em;margin-top:16px;text-transform:uppercase;opacity:0.7}
+  .r-barcode{height:44px;margin:16px auto 6px;background-image:repeating-linear-gradient(90deg,#141008 0 2px,transparent 2px 4px,#141008 4px 5px,transparent 5px 8px,#141008 8px 11px,transparent 11px 13px);width:80%;opacity:0.9}
+  .r-qty-ctrl{display:inline-flex;align-items:center;gap:8px;background:rgba(20,16,8,0.08);border-radius:4px;padding:2px 4px}
+  .r-qty-ctrl button{font-family:var(--mono);font-weight:700;font-size:14px;width:20px;height:20px;color:#141008;transition:background .15s;border-radius:3px}
+  .r-qty-ctrl button:hover{background:rgba(20,16,8,0.12)}
+  .r-qty-ctrl .q{min-width:16px;text-align:center;font-weight:600}
+  .r-empty{text-align:center;padding:20px 0;opacity:0.6;font-size:12px;letter-spacing:0.1em}
+
+  .pay-btn{margin-top:26px;display:flex;align-items:center;justify-content:space-between;width:100%;padding:18px 22px;background:var(--yellow);color:#141008;border-radius:14px;font-family:var(--body);font-weight:700;font-size:16px;letter-spacing:-0.005em;transition:transform .3s cubic-bezier(.2,.8,.2,1),background .2s;text-decoration:none}
+  .pay-btn:hover{background:#FFE07A;transform:translateY(-2px)}
+  .pay-btn[aria-disabled="true"]{opacity:0.5;pointer-events:none}
+  .pay-btn .pay-right{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;opacity:0.8}
+  .pay-note{font-size:11px;color:var(--text-mute);margin-top:14px;font-family:var(--mono);letter-spacing:0.06em;line-height:1.6;text-align:center}
+
+  /* ── VISITA ─────────────────────────────────────── */
+  .visit{padding:40px 0 120px}
+  .visit-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:40px;align-items:stretch}
+  @media (max-width:900px){ .visit-grid{grid-template-columns:1fr} }
+  .info-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:36px;display:flex;flex-direction:column;gap:26px}
+  .info-row{display:flex;flex-direction:column;gap:6px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+  .info-row:last-child{border-bottom:none;padding-bottom:0}
+  .info-row .k{font-family:var(--mono);font-size:10px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase}
+  .info-row .v{font-family:var(--display);font-size:26px;letter-spacing:-0.005em;text-transform:uppercase}
+  .info-row .sub{font-size:13px;color:var(--text-dim);line-height:1.5}
+  .status-pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:0.18em;color:#7FE07F;background:rgba(127,224,127,0.1);border:1px solid rgba(127,224,127,0.25);padding:5px 10px;border-radius:999px;text-transform:uppercase;width:fit-content}
+  .status-pill .pip{width:6px;height:6px;border-radius:999px;background:#7FE07F;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .map{border:1px solid var(--line);border-radius:20px;overflow:hidden;position:relative;min-height:460px;background:radial-gradient(ellipse at 60% 40%,rgba(29,63,184,0.18),transparent 55%),radial-gradient(ellipse at 30% 70%,rgba(255,210,74,0.08),transparent 45%),#0e0e14}
+  .map-lines{position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(245,242,234,0.04) 1px,transparent 1px),linear-gradient(0deg,rgba(245,242,234,0.04) 1px,transparent 1px);background-size:48px 48px}
+  .map-road{position:absolute;background:rgba(245,242,234,0.15);border-radius:2px}
+  .rd1{left:10%;right:10%;top:42%;height:2px;transform:rotate(-8deg)}
+  .rd2{left:20%;right:5%;top:65%;height:2px;transform:rotate(5deg)}
+  .rd3{top:10%;bottom:10%;left:55%;width:2px;transform:rotate(4deg)}
+  .rd4{top:20%;bottom:20%;left:25%;width:1px;background:rgba(245,242,234,0.08)}
+  .map-block{position:absolute;border:1px solid rgba(245,242,234,0.08);background:rgba(245,242,234,0.02);border-radius:3px}
+  .mb1{top:20%;left:15%;width:80px;height:60px}
+  .mb2{top:18%;right:30%;width:120px;height:50px}
+  .mb3{bottom:20%;left:30%;width:100px;height:70px}
+  .mb4{bottom:25%;right:20%;width:90px;height:55px}
+  .mb5{top:50%;left:8%;width:70px;height:45px}
+  .pin{position:absolute;left:50%;top:45%;transform:translate(-50%,-100%);z-index:2}
+  .pin-ring{width:60px;height:60px;border-radius:50%;background:rgba(255,210,74,0.2);position:absolute;top:8px;left:-18px;animation:ping 2.4s ease-out infinite}
+  .pin-ring.r2{animation-delay:1.2s}
+  @keyframes ping{0%{transform:scale(0.3);opacity:0.9}100%{transform:scale(1.6);opacity:0}}
+  .pin-dot{width:24px;height:24px;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 4px #141008,0 10px 24px rgba(255,210,74,0.5);position:relative;z-index:2}
+  .pin-label{position:absolute;top:-48px;left:50%;transform:translateX(-50%);background:#141008;color:var(--text);padding:6px 12px;border-radius:6px;font-family:var(--mono);font-size:10px;letter-spacing:0.18em;text-transform:uppercase;white-space:nowrap;border:1px solid var(--line-strong)}
+  .pin-label::after{content:"";position:absolute;bottom:-4px;left:50%;transform:translateX(-50%) rotate(45deg);width:8px;height:8px;background:#141008;border-right:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+  .map-corner{position:absolute;bottom:18px;left:18px;font-family:var(--mono);font-size:10px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase}
+  .map-compass{position:absolute;top:18px;right:18px;width:42px;height:42px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;color:var(--text-dim);background:rgba(11,11,16,0.5);backdrop-filter:blur(6px)}
+
+  /* ── FOOTER ─────────────────────────────────────── */
+  footer{border-top:1px solid var(--line);padding:70px 0 40px;position:relative;overflow:hidden}
+  .foot-huge{font-family:var(--display);font-size:clamp(48px,9vw,140px);line-height:0.9;letter-spacing:-0.02em;text-transform:uppercase;color:var(--text);margin:0;font-weight:400;white-space:nowrap;overflow:hidden}
+  .foot-huge .a{color:var(--yellow);font-style:italic}
+  .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;padding:60px 0 40px;border-bottom:1px solid var(--line)}
+  @media (max-width:820px){ .foot-grid{grid-template-columns:1fr 1fr;gap:36px} }
+  .foot-col h4{font-family:var(--mono);font-size:10px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase;margin:0 0 18px;font-weight:500}
+  .foot-col a{display:block;padding:6px 0;color:var(--text-dim);transition:color .2s;font-size:14px}
+  .foot-col a:hover{color:var(--yellow)}
+  .foot-bottom{padding-top:30px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;font-family:var(--mono);font-size:11px;letter-spacing:0.12em;color:var(--text-mute);text-transform:uppercase}
+  .demo-chip{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(230,57,70,0.12);color:#FF8A8A;border:1px solid rgba(230,57,70,0.3);font-family:var(--mono);font-size:10px;letter-spacing:0.18em;text-transform:uppercase}
+  .demo-chip .pip{width:6px;height:6px;background:var(--red);border-radius:999px;animation:blink 1.6s infinite}
+
+  /* Scroll reveal */
+  .reveal{opacity:0;transform:translateY(30px);transition:opacity .8s cubic-bezier(.2,.8,.2,1),transform .8s cubic-bezier(.2,.8,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* Gradient tertiary accent bar */
+  .accent-bar{height:3px;background:linear-gradient(90deg,var(--yellow) 0%,var(--red) 50%,var(--blue) 100%);width:100%;margin:0}
+
+  /* 3D star divider section */
+  .divider-3d{position:relative;height:280px;background:radial-gradient(ellipse at 50% 50%,rgba(255,210,74,0.06),transparent 60%);overflow:hidden;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .divider-3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+  .divider-3d-label{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:0.24em;color:var(--text-mute);text-transform:uppercase;z-index:2}
+  .divider-3d-corner{position:absolute;font-family:var(--mono);font-size:9px;letter-spacing:0.18em;color:var(--text-mute);text-transform:uppercase;opacity:0.5;z-index:2}
+  .divider-3d-corner.tl{top:16px;left:24px}
+  .divider-3d-corner.tr{top:16px;right:24px}
+  .divider-3d-corner.bl{bottom:16px;left:24px}
+  .divider-3d-corner.br{bottom:16px;right:24px}
+
+  /* Dish card parallax */
+  .dish[data-tilt]:hover .dish-img{transform:translate3d(var(--px,0),var(--py,0),0) scale(1.06)}
+
+  /* Stats count-up — only the v needs no special style; we just animate text content */
+
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:0.001ms!important;animation-iteration-count:1!important;transition-duration:0.001ms!important}
+    .reveal{opacity:1;transform:none}
+    .hero h1 .line span{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="grain"></div>
+
+<!-- ── NAV ────────────────────────────────────────── -->
+<div class="nav-wrap">
+  <nav class="nav">
+    <div class="nav-brand"><span class="dot"></span> Demo Restaurante</div>
+    <div class="nav-links">
+      <a href="#carta">Carta</a>
+      <a href="#pedir">Pedir</a>
+      <a href="#visita">Visítanos</a>
+    </div>
+    <a href="#pedir" class="nav-cta">Pedí Online
+      <svg viewBox="0 0 12 12" fill="none"><path d="M2 6h8M6 2l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </nav>
+</div>
+
+<!-- ── HERO ───────────────────────────────────────── -->
+<section class="hero">
+  <canvas id="heroFx" class="hero-fx" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="hero-grid">
+      <div class="hero-left">
+        <div class="hero-tag"><span class="pip"></span> Bogotá → Hudson County, NJ · Est. 2026</div>
+        <h1>
+          <span class="line l1"><span>Comida</span></span>
+          <span class="line l2"><span>callejera<span class="accent">,</span></span></span>
+          <span class="line l3"><span>en tu barrio.</span></span>
+        </h1>
+        <div class="hero-graphic" aria-hidden="true">
+          <div class="hg-caption">
+            <span class="hg-ast">*</span>
+            <span>Masa hecha a mano · carne sobre leña · sazón de la casa</span>
+          </div>
+        </div>
+        <div class="hero-ctas">
+          <a href="#pedir" class="btn btn-primary">Pedí Online
+            <svg viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#carta" class="btn btn-ghost">Ver la Carta</a>
+        </div>
+        <div class="social-proof">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="avatars">
+              <div class="a1"></div>
+              <div class="a2"></div>
+              <div class="a3"></div>
+            </div>
+            <div class="reviews"><strong>4.8</strong> · 1,200+ reseñas</div>
+          </div>
+          <div class="mono" style="color:var(--text-mute)">· Abierto ahora</div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-visual" aria-label="Visualización 3D de una bandeja paisa">
+          <span class="sticker stk-1">● 100% Masa fresca</span>
+          <span class="sticker stk-2">✦ Bogotá 2.600m</span>
+          <span class="sticker stk-3">Reina Pepiada</span>
+          <canvas id="heroDish3d" class="dish-3d"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-foot">
+      <div class="hero-foot-item"><span class="k">Horario</span><span class="v">11 → 23h</span></div>
+      <div class="hero-foot-item"><span class="k">Delivery</span><span class="v">&lt; <span data-count="25">0</span> min</span></div>
+      <div class="hero-foot-item"><span class="k">Arepas al día</span><span class="v">~ <span data-count="420">0</span></span></div>
+      <div class="hero-foot-item"><span class="k">Coordenadas</span><span class="v" style="font-family:var(--mono);font-size:14px;letter-spacing:0.08em">40.74°N / 74.03°W</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── MARQUEE ────────────────────────────────────── -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>MASA <span class="star">✦</span> CARNE <span class="star">✦</span> FUEGO <span class="star">✦</span> SABOR <span class="star">✦</span> BOGOTÁ <span class="star">✦</span> MASA <span class="star">✦</span> CARNE <span class="star">✦</span> FUEGO <span class="star">✦</span> SABOR <span class="star">✦</span> BOGOTÁ <span class="star">✦</span> </span>
+    <span>MASA <span class="star">✦</span> CARNE <span class="star">✦</span> FUEGO <span class="star">✦</span> SABOR <span class="star">✦</span> BOGOTÁ <span class="star">✦</span> MASA <span class="star">✦</span> CARNE <span class="star">✦</span> FUEGO <span class="star">✦</span> SABOR <span class="star">✦</span> BOGOTÁ <span class="star">✦</span> </span>
+  </div>
+</div>
+
+<!-- ── CARTA ──────────────────────────────────────── -->
+<section id="carta">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <div class="num">01 — La Carta</div>
+      <h2>Nueve platos.<br/><span class="ital">Ni uno de más.</span></h2>
+    </div>
+
+    <div class="menu-group reveal">
+      <div class="menu-group-head">
+        <div class="num">Grupo 01</div>
+        <h3>Arepas</h3>
+        <div class="note">Masa fresca · brasa · queso costeño</div>
+      </div>
+      <div class="dishes">
+        <article class="dish" data-id="huevo" data-price="6">
+          <div class="dish-photo"><img class="dish-img" src="./images/arepa-huevo.jpg" alt="Arepa de Huevo" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Arepa de Huevo</div><div class="dish-price">$6</div></div>
+            <div class="dish-desc">Masa frita rellena de huevo entero. Crocante por fuera, dorada por dentro. Desayuno de la costa en forma perfecta.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="costena" data-price="7">
+          <div class="dish-photo"><img class="dish-img" src="./images/arepa-costena.jpg" alt="Arepa Costeña con queso" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Arepa Costeña</div><div class="dish-price">$7</div></div>
+            <div class="dish-desc">Arepa blanca con queso costeño derretido en el medio. Sencillo, salado, inolvidable.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="reina" data-price="8">
+          <div class="dish-tag">Más pedida</div>
+          <div class="dish-photo"><img class="dish-img" src="./images/reina-pepiada.jpg" alt="Arepa Reina Pepiada" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Reina Pepiada</div><div class="dish-price">$8</div></div>
+            <div class="dish-desc">Pollo desmechado, aguacate maduro, mayonesa casera y cilantro. La reina por algo se llama reina.</div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="menu-group reveal">
+      <div class="menu-group-head">
+        <div class="num">Grupo 02</div>
+        <h3>Empanadas</h3>
+        <div class="note">Masa de maíz · ají casero incluido</div>
+      </div>
+      <div class="dishes">
+        <article class="dish" data-id="emp_carne" data-price="4">
+          <div class="dish-photo"><img class="dish-img" src="./images/empanada-carne.jpg" alt="Empanada de Carne" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">De Carne</div><div class="dish-price">$4</div></div>
+            <div class="dish-desc">Carne molida con papa criolla guisada en hogao. La receta de toda la vida.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="emp_pollo" data-price="4">
+          <div class="dish-photo"><img class="dish-img" src="./images/empanada-pollo.jpg" alt="Empanada de Pollo" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">De Pollo</div><div class="dish-price">$4</div></div>
+            <div class="dish-desc">Pollo desmechado con verduras salteadas y un toque de comino tostado.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="emp_veg" data-price="4">
+          <div class="dish-photo"><img class="dish-img" src="./images/empanada-veg.jpg" alt="Empanada Vegetariana" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Vegetariana</div><div class="dish-price">$4</div></div>
+            <div class="dish-desc">Lenteja guisada, zanahoria, maíz tierno. Sin carne, con toda la sazón.</div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="menu-group reveal">
+      <div class="menu-group-head">
+        <div class="num">Grupo 03</div>
+        <h3>Especiales</h3>
+        <div class="note">Porciones grandes · para compartir (o no)</div>
+      </div>
+      <div class="dishes">
+        <article class="dish" data-id="bandeja" data-price="18">
+          <div class="dish-tag" style="background:var(--yellow);color:#141008">La bandera</div>
+          <div class="dish-photo"><img class="dish-img" src="./images/bandeja-paisa.jpg" alt="Bandeja Paisa" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Bandeja Paisa</div><div class="dish-price">$18</div></div>
+            <div class="dish-desc">Frijoles, arroz, carne molida, chicharrón, chorizo, huevo, aguacate, plátano y arepa. Todo. En un solo plato.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="perro" data-price="10">
+          <div class="dish-photo"><img class="dish-img" src="./images/perro-colombiano.jpg" alt="Perro Caliente Colombiano" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Perro Caliente Colombiano</div><div class="dish-price">$10</div></div>
+            <div class="dish-desc">Salchicha, piña picada, queso rallado, papitas fritas trituradas y todas las salsas. El caos, ordenado.</div>
+          </div>
+        </article>
+        <article class="dish" data-id="chorizo" data-price="9">
+          <div class="dish-photo"><img class="dish-img" src="./images/chorizo-santarrosano.jpg" alt="Chorizo Santarrosano con arepa" loading="lazy"></div>
+          <div class="dish-body">
+            <div class="dish-top"><div class="dish-name">Chorizo Santarrosano</div><div class="dish-price">$9</div></div>
+            <div class="dish-desc">Chorizo artesanal a la brasa, limón, arepa blanca. Tres cosas. Tres cosas que valen la pena.</div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── ORDER ──────────────────────────────────────── -->
+<section id="pedir">
+  <div class="wrap order-wrap">
+    <div class="sec-head reveal" style="padding-top:80px;padding-bottom:40px">
+      <div class="num">02 — Pedí Ahora</div>
+      <h2>Del carrito<br/>a tu <span class="ital">puerta.</span></h2>
+    </div>
+    <div class="order-grid">
+      <div class="order-lede reveal">
+        <p style="font-size:19px;color:var(--text);max-width:480px">Una orden de ejemplo — elegí las cantidades y pagá en segundos. Stripe se encarga del resto.</p>
+        <div class="order-perks">
+          <div class="perk">
+            <div class="perk-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M2 4h10l-1 7H3L2 4zM2 4L1.5 2H0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="5" cy="14" r="1" fill="currentColor"/><circle cx="10" cy="14" r="1" fill="currentColor"/></svg></div>
+            <div class="perk-text"><strong>Entrega local en menos de 25 min</strong>Hudson County y alrededores. En bici o a pie si estás cerca.</div>
+          </div>
+          <div class="perk">
+            <div class="perk-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1l2 4.5 5 .7-3.6 3.5.9 5-4.3-2.3-4.3 2.3.9-5L1 6.2l5-.7L8 1z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+            <div class="perk-text"><strong>1,200+ reseñas con 4.8 estrellas</strong>Gente real, platos reales, sazón real.</div>
+          </div>
+          <div class="perk">
+            <div class="perk-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M1 6h14" stroke="currentColor" stroke-width="1.4"/></svg></div>
+            <div class="perk-text"><strong>Pago seguro con Stripe</strong>Tarjeta, Apple Pay, Google Pay. Sin guardar datos.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-tilt reveal"><div id="receipt-root"></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="accent-bar"></div>
+
+<!-- ── 3D DIVIDER ─────────────────────────────────── -->
+<div class="divider-3d" aria-hidden="true">
+  <span class="divider-3d-corner tl">N · 40.7659</span>
+  <span class="divider-3d-corner tr">W · 74.0232</span>
+  <span class="divider-3d-corner bl">FILE · DEMO_REST_001</span>
+  <span class="divider-3d-corner br">v.04.18.26</span>
+  <canvas id="dividerFx"></canvas>
+  <span class="divider-3d-label">— el local te espera —</span>
+</div>
+
+<!-- ── VISITA ─────────────────────────────────────── -->
+<section id="visita">
+  <div class="wrap visit">
+    <div class="sec-head reveal" style="padding-top:80px">
+      <div class="num">03 — Visítanos</div>
+      <h2>El local<br/>está <span class="ital">abierto.</span></h2>
+    </div>
+    <div class="visit-grid">
+      <div class="info-card reveal">
+        <div class="info-row">
+          <div class="status-pill"><span class="pip"></span> Abierto ahora · cierra a las 23h</div>
+          <div class="k" style="margin-top:14px">Dirección</div>
+          <div class="v">612 Palisade Ave<br/>Union City, NJ 07087</div>
+          <div class="sub">A 3 cuadras de Bergenline · Parqueo en la calle</div>
+        </div>
+        <div class="info-row">
+          <div class="k">Horario</div>
+          <div class="v">11AM → 11PM</div>
+          <div class="sub">Todos los días. Sin excepción. Ni el 24 ni el 31.</div>
+        </div>
+        <div class="info-row">
+          <div class="k">Teléfono</div>
+          <div class="v" style="font-family:var(--mono);font-size:20px;letter-spacing:0.04em">+1 (201) 555 — 0142</div>
+        </div>
+        <div class="info-row">
+          <div class="k">Email</div>
+          <div class="v" style="font-family:var(--mono);font-size:16px;letter-spacing:0.02em;text-transform:none">hola@demorestaurante.co</div>
+        </div>
+      </div>
+      <div class="map reveal">
+        <div class="map-lines"></div>
+        <div class="map-road rd1"></div>
+        <div class="map-road rd2"></div>
+        <div class="map-road rd3"></div>
+        <div class="map-road rd4"></div>
+        <div class="map-block mb1"></div>
+        <div class="map-block mb2"></div>
+        <div class="map-block mb3"></div>
+        <div class="map-block mb4"></div>
+        <div class="map-block mb5"></div>
+        <div class="pin">
+          <div class="pin-label">Demo Restaurante</div>
+          <div class="pin-ring"></div>
+          <div class="pin-ring r2"></div>
+          <div class="pin-dot"></div>
+        </div>
+        <div class="map-compass">N</div>
+        <div class="map-corner">40.7659° N / 74.0232° W</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────── -->
+<footer>
+  <div class="wrap">
+    <div class="foot-huge">Demo <span class="a">Restaurante.</span></div>
+    <div class="foot-grid">
+      <div class="foot-col">
+        <h4>La casa</h4>
+        <p style="color:var(--text-dim);max-width:360px;line-height:1.6;font-size:14px;margin:0">Cocina callejera de Bogotá en Hudson County. Masa hecha a mano, carne sobre leña, sazón que no se inventó ayer.</p>
+        <div style="margin-top:20px"><span class="demo-chip"><span class="pip"></span> Sitio de demostración</span></div>
+      </div>
+      <div class="foot-col">
+        <h4>Navegación</h4>
+        <a href="#carta">Carta</a>
+        <a href="#pedir">Pedir</a>
+        <a href="#visita">Visítanos</a>
+      </div>
+      <div class="foot-col">
+        <h4>Social</h4>
+        <a href="#">Instagram</a>
+        <a href="#">TikTok</a>
+        <a href="#">WhatsApp</a>
+        <a href="#">Google Maps</a>
+      </div>
+      <div class="foot-col">
+        <h4>Contacto</h4>
+        <a href="#">hola@demorestaurante.co</a>
+        <a href="#">+1 (201) 555-0142</a>
+        <a href="#">612 Palisade Ave</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <div>© 2026 Demo Restaurante · Todos los derechos reservados</div>
+      <div>Diseño por NeoBop · Hecho en NJ con sazón de Bogotá</div>
+    </div>
+  </div>
+</footer>
+
+<!-- ── INTERACTIVE RECEIPT (vanilla JS) ───────────── -->
+<script>
+  // Stripe Payment Link — TODO: replace with the real test-mode Payment Link.
+  // Create at https://dashboard.stripe.com/test/payment-links — name it "Pedido Demo".
+  const STRIPE_PAYMENT_LINK = "https://buy.stripe.com/test_REPLACE_ME";
+
+  const initialItems = [
+    { id: "reina", name: "Arepa Reina Pepiada", price: 8, qty: 1 },
+    { id: "carne", name: "Empanada de Carne", price: 4, qty: 1 },
+  ];
+
+  const state = { items: structuredClone(initialItems) };
+
+  const root = document.getElementById("receipt-root");
+
+  const fmt = (n) => `$${n.toFixed(2)}`;
+  const totals = () => {
+    const subtotal = state.items.reduce((s, i) => s + i.price * i.qty, 0);
+    const tax = +(subtotal * 0.06625).toFixed(2);
+    const total = +(subtotal + tax).toFixed(2);
+    return { subtotal, tax, total };
+  };
+
+  const orderId = "#" + Math.floor(100000 + Math.random() * 899999);
+  const now = new Date();
+  const date = `${String(now.getMonth()+1).padStart(2,"0")}/${String(now.getDate()).padStart(2,"0")}/${now.getFullYear()}`;
+  const time = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+
+  function render() {
+    const { subtotal, tax, total } = totals();
+    const isEmpty = state.items.length === 0;
+
+    root.innerHTML = `
+      <div class="receipt">
+        <div class="r-head">
+          <div class="brand">Demo Restaurante</div>
+          <div class="addr">612 Palisade Ave · Union City, NJ</div>
+        </div>
+        <div class="r-meta">
+          <span>Orden ${orderId}</span>
+          <span>${date} · ${time}</span>
+        </div>
+        ${isEmpty ? '<div class="r-empty">— CARRITO VACÍO —</div>' : state.items.map(i => `
+          <div class="r-row">
+            <span class="n">
+              <span class="r-qty-ctrl">
+                <button data-action="dec" data-id="${i.id}" aria-label="menos">−</button>
+                <span class="q">${i.qty}</span>
+                <button data-action="inc" data-id="${i.id}" aria-label="más">+</button>
+              </span>
+              &nbsp;&nbsp;${i.name}
+            </span>
+            <span>${fmt(i.price * i.qty)}</span>
+          </div>
+        `).join("")}
+        <div class="r-sep"></div>
+        <div class="r-row"><span>Subtotal</span><span>${fmt(subtotal)}</span></div>
+        <div class="r-row"><span>NJ Sales Tax · 6.625%</span><span>${fmt(tax)}</span></div>
+        <div class="r-sep"></div>
+        <div class="r-total"><span>Total</span><span>${fmt(total)}</span></div>
+        <div class="r-barcode"></div>
+        <div class="r-foot">Gracias · Vuelva pronto · ¡Buen provecho!</div>
+      </div>
+
+      <a href="${STRIPE_PAYMENT_LINK}" target="_blank" rel="noopener" class="pay-btn" ${isEmpty ? 'aria-disabled="true"' : ''}>
+        <span>Pagar ${fmt(total)} con Stripe</span>
+        <span class="pay-right">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none"><rect x="1" y="3" width="14" height="10" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M1 6h14" stroke="currentColor" stroke-width="1.4"/></svg>
+          SECURE
+        </span>
+      </a>
+      <div class="pay-note">
+        Esta es una demostración. Los pagos se procesan en modo de prueba — no se cobra ningún cargo real.
+      </div>
+    `;
+
+    root.querySelectorAll(".r-qty-ctrl button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const delta = action === "inc" ? 1 : -1;
+        const item = state.items.find(i => i.id === id);
+        if (!item) return;
+        item.qty = Math.max(0, item.qty + delta);
+        if (item.qty === 0) state.items = state.items.filter(i => i.id !== id);
+        render();
+      });
+    });
+  }
+
+  // Add-from-menu: clicking a dish appends it to the cart (or increments)
+  document.querySelectorAll(".dish[data-id]").forEach(card => {
+    card.setAttribute("data-tilt", "");
+    card.addEventListener("click", () => {
+      const id = card.dataset.id;
+      const price = parseFloat(card.dataset.price);
+      const name = card.querySelector(".dish-name").textContent.trim();
+      const existing = state.items.find(i => i.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        state.items.push({ id, name, price, qty: 1 });
+      }
+      render();
+      document.getElementById("pedir").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    // Cursor-tracked photo parallax
+    const img = card.querySelector(".dish-img");
+    if (img) {
+      card.addEventListener("pointermove", (e) => {
+        const r = card.getBoundingClientRect();
+        const x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+        const y = ((e.clientY - r.top) / r.height - 0.5) * 12;
+        img.style.setProperty("--px", `${-x}px`);
+        img.style.setProperty("--py", `${-y}px`);
+      });
+      card.addEventListener("pointerleave", () => {
+        img.style.setProperty("--px", `0px`);
+        img.style.setProperty("--py", `0px`);
+      });
+    }
+  });
+
+  render();
+</script>
+
+<!-- ── Scroll reveal + smooth anchor scroll ───────── -->
+<script>
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach(el => io.observe(el));
+
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener("click", (ev) => {
+      const id = a.getAttribute("href").slice(1);
+      const el = document.getElementById(id);
+      if (!el) return;
+      ev.preventDefault();
+      const y = el.getBoundingClientRect().top + window.pageYOffset - 60;
+      window.scrollTo({ top: y, behavior: "smooth" });
+    });
+  });
+
+  // ── Stats count-up ───────────────────────────────
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const countUp = (el, target, duration = 1400) => {
+    if (reduceMotion) { el.textContent = target; return; }
+    const start = performance.now();
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      el.textContent = Math.floor(easeOut(t) * target).toString();
+      if (t < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  const statIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        const target = parseInt(e.target.dataset.count, 10);
+        countUp(e.target, target);
+        statIO.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll("[data-count]").forEach(el => statIO.observe(el));
+
+  // ── Receipt 3D tilt on cursor ─────────────────────
+  const tiltWrap = document.querySelector(".receipt-tilt");
+  if (tiltWrap && !reduceMotion) {
+    const update = (e) => {
+      const r = tiltWrap.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      const receipt = tiltWrap.querySelector(".receipt");
+      if (!receipt) return;
+      receipt.style.setProperty("--ry", `${x * 8}deg`);
+      receipt.style.setProperty("--rx", `${-y * 6}deg`);
+    };
+    const reset = () => {
+      const receipt = tiltWrap.querySelector(".receipt");
+      if (!receipt) return;
+      receipt.style.setProperty("--ry", `0deg`);
+      receipt.style.setProperty("--rx", `0deg`);
+    };
+    tiltWrap.addEventListener("pointermove", update);
+    tiltWrap.addEventListener("pointerleave", reset);
+    // Re-attach when receipt re-renders (state change)
+    new MutationObserver(() => {
+      const receipt = tiltWrap.querySelector(".receipt");
+      if (receipt) { receipt.style.setProperty("--rx", "0deg"); receipt.style.setProperty("--ry", "0deg"); }
+    }).observe(tiltWrap, { childList: true, subtree: true });
+  }
+</script>
+
+<!-- ── Three.js scenes ────────────────────────────── -->
+<script type="module">
+  import * as THREE from 'three';
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ─────────────────────────────────────────────────
+  // SCENE 1 — Hero ambient (subtle background)
+  // ─────────────────────────────────────────────────
+  (() => {
+    const canvas = document.getElementById("heroFx");
+    if (!canvas || reduceMotion) return;
+    const wrap = canvas.parentElement;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+    camera.position.z = 12;
+
+    scene.add(new THREE.AmbientLight(0x4a3818, 0.5));
+    const key = new THREE.DirectionalLight(0xFFD24A, 1.1);
+    key.position.set(4, 5, 6);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xE63946, 0.4);
+    rim.position.set(-6, -2, 3);
+    scene.add(rim);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const geoYellow = new THREE.TetrahedronGeometry(0.1, 0);
+    const geoRed = new THREE.OctahedronGeometry(0.08, 0);
+    const matYellow = new THREE.MeshStandardMaterial({ color: 0xFFD24A, emissive: 0xFFD24A, emissiveIntensity: 0.4, roughness: 0.5, flatShading: true, transparent: true, opacity: 0.8 });
+    const matRed = new THREE.MeshStandardMaterial({ color: 0xE63946, emissive: 0xE63946, emissiveIntensity: 0.3, roughness: 0.5, flatShading: true, transparent: true, opacity: 0.7 });
+
+    const N = 42;
+    const particles = [];
+    for (let i = 0; i < N; i++) {
+      const isY = Math.random() > 0.4;
+      const mesh = new THREE.Mesh(isY ? geoYellow : geoRed, isY ? matYellow : matRed);
+      const radius = 4 + Math.random() * 5;
+      const angle = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.5) * 5;
+      mesh.position.set(Math.cos(angle) * radius, elev, Math.sin(angle) * radius);
+      mesh.userData = {
+        radius, angle, baseY: elev,
+        speed: 0.03 + Math.random() * 0.1,
+        bobSpeed: 0.2 + Math.random() * 0.4,
+        bobAmp: 0.08 + Math.random() * 0.15,
+        spinSpeed: 0.3 + Math.random() * 0.8
+      };
+      group.add(mesh);
+      particles.push(mesh);
+    }
+
+    let isVisible = true;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { isVisible = e.isIntersecting; }, { threshold: 0 }).observe(wrap);
+    }
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / r.height;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const clock = new THREE.Clock();
+    const animate = () => {
+      requestAnimationFrame(animate);
+      if (!isVisible || document.hidden) return;
+      const t = clock.getElapsedTime();
+
+      group.rotation.y = t * 0.008;
+
+      for (const p of particles) {
+        const u = p.userData;
+        u.angle += u.speed * 0.0015;
+        p.position.x = Math.cos(u.angle) * u.radius;
+        p.position.z = Math.sin(u.angle) * u.radius;
+        p.position.y = u.baseY + Math.sin(t * u.bobSpeed) * u.bobAmp;
+        p.rotation.x += u.spinSpeed * 0.004;
+        p.rotation.y += u.spinSpeed * 0.006;
+      }
+
+      renderer.render(scene, camera);
+    };
+    animate();
+  })();
+
+  // ─────────────────────────────────────────────────
+  // SCENE 2 — Hero bandeja paisa 3D
+  // ─────────────────────────────────────────────────
+  (() => {
+    const canvas = document.getElementById("heroDish3d");
+    if (!canvas) return;
+    const wrap = canvas.parentElement;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 50);
+    camera.position.set(0, 3.4, 7.2);
+    camera.lookAt(0, 0.3, 0);
+
+    // ── Lighting (warm + rim) ─────────────────────
+    scene.add(new THREE.AmbientLight(0x3a2a18, 0.7));
+    const key = new THREE.DirectionalLight(0xFFD24A, 2.6);
+    key.position.set(4, 7, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xE63946, 0.9);
+    rim.position.set(-4, 2, -3);
+    scene.add(rim);
+    const fill = new THREE.PointLight(0xFFE07A, 14, 8, 2);
+    fill.position.set(0, 3.5, 2.5);
+    scene.add(fill);
+
+    const dish = new THREE.Group();
+    dish.scale.setScalar(0.85);
+    scene.add(dish);
+
+    // ── Plate (base + well + rim highlight) ───────
+    const plateBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.3, 2.4, 0.14, 64),
+      new THREE.MeshStandardMaterial({ color: 0x2a2a36, roughness: 0.28, metalness: 0.5 })
+    );
+    plateBase.position.y = 0;
+    dish.add(plateBase);
+
+    const plateWell = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.08, 2.18, 0.05, 64),
+      new THREE.MeshStandardMaterial({ color: 0x17171F, roughness: 0.38, metalness: 0.5 })
+    );
+    plateWell.position.y = 0.095;
+    dish.add(plateWell);
+
+    const plateRim = new THREE.Mesh(
+      new THREE.TorusGeometry(2.08, 0.025, 10, 80),
+      new THREE.MeshStandardMaterial({ color: 0xFFD24A, emissive: 0xFFD24A, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.2 })
+    );
+    plateRim.rotation.x = Math.PI / 2;
+    plateRim.position.y = 0.12;
+    dish.add(plateRim);
+
+    // ── Rice mound (back-left) ────────────────────
+    const rice = new THREE.Mesh(
+      new THREE.SphereGeometry(0.58, 28, 18),
+      new THREE.MeshStandardMaterial({ color: 0xFAF4E4, roughness: 0.9, flatShading: true })
+    );
+    rice.scale.set(1.25, 0.55, 1);
+    rice.position.set(-0.65, 0.34, -0.35);
+    dish.add(rice);
+    // kernels
+    const kernelMat = new THREE.MeshStandardMaterial({ color: 0xFFFEF5, roughness: 0.85, flatShading: true });
+    for (let i = 0; i < 9; i++) {
+      const k = new THREE.Mesh(new THREE.IcosahedronGeometry(0.048, 0), kernelMat);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.55;
+      k.position.set(-0.65 + Math.cos(a) * r, 0.6 + Math.random() * 0.03, -0.35 + Math.sin(a) * r * 0.85);
+      dish.add(k);
+    }
+
+    // ── Beans (front-left cluster) ────────────────
+    const beanGroup = new THREE.Group();
+    beanGroup.position.set(-1.15, 0.26, 0.65);
+    const beanDark = new THREE.MeshStandardMaterial({ color: 0x7A1E1E, roughness: 0.5 });
+    const beanLight = new THREE.MeshStandardMaterial({ color: 0xB83A2C, roughness: 0.5 });
+    const beanGeo = new THREE.SphereGeometry(0.13, 14, 10);
+    for (let i = 0; i < 16; i++) {
+      const b = new THREE.Mesh(beanGeo, i < 5 ? beanLight : beanDark);
+      b.scale.set(1, 0.65, 1.25);
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 0.42;
+      b.position.set(Math.cos(a) * r, Math.random() * 0.08, Math.sin(a) * r);
+      b.rotation.y = Math.random() * Math.PI;
+      b.rotation.z = (Math.random() - 0.5) * 0.4;
+      beanGroup.add(b);
+    }
+    dish.add(beanGroup);
+
+    // ── Chorizo (middle, tilted) ──────────────────
+    const chorizo = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.2, 0.85, 8, 18),
+      new THREE.MeshStandardMaterial({ color: 0x8A2A1C, roughness: 0.55 })
+    );
+    chorizo.rotation.z = Math.PI / 2;
+    chorizo.rotation.y = 0;
+    chorizo.position.set(0.5, 0.34, 0.25);
+    chorizo.rotation.y = -0.35;
+    dish.add(chorizo);
+
+    // ── Fried egg (right-back) ────────────────────
+    const eggWhite = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.44, 0.4, 0.07, 22),
+      new THREE.MeshStandardMaterial({ color: 0xFFFEF5, roughness: 0.75, flatShading: true })
+    );
+    eggWhite.position.set(0.82, 0.315, -0.55);
+    eggWhite.scale.set(1, 1, 0.92);
+    dish.add(eggWhite);
+    const yolk = new THREE.Mesh(
+      new THREE.SphereGeometry(0.2, 22, 16),
+      new THREE.MeshStandardMaterial({ color: 0xFFD24A, emissive: 0xFFD24A, emissiveIntensity: 0.3, roughness: 0.3 })
+    );
+    yolk.scale.set(1, 0.6, 1);
+    yolk.position.set(0.8, 0.4, -0.55);
+    dish.add(yolk);
+
+    // ── Avocado slices (right-front, fanned) ──────
+    const avocadoMat = new THREE.MeshStandardMaterial({ color: 0x8CB544, roughness: 0.6, flatShading: true });
+    for (let i = 0; i < 3; i++) {
+      const slice = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.4, 5, 14), avocadoMat);
+      slice.rotation.z = Math.PI / 2;
+      slice.rotation.y = (i - 1) * 0.3;
+      slice.position.set(1.2, 0.28, 0.3 + i * 0.22);
+      dish.add(slice);
+    }
+
+    // ── Plantain (back-center) ────────────────────
+    const plantain = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.17, 0.65, 5, 14),
+      new THREE.MeshStandardMaterial({ color: 0xE8A838, roughness: 0.55 })
+    );
+    plantain.rotation.z = Math.PI / 2;
+    plantain.rotation.y = 0.25;
+    plantain.position.set(-0.1, 0.28, -0.95);
+    dish.add(plantain);
+
+    // ── Arepa (top-right corner) ──────────────────
+    const arepa = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.4, 0.4, 0.15, 32),
+      new THREE.MeshStandardMaterial({ color: 0xDB9A3C, roughness: 0.6, flatShading: true })
+    );
+    arepa.position.set(1.4, 0.3, -0.5);
+    dish.add(arepa);
+    const arepaChar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.6, 0.01, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0x6B3A10, roughness: 0.9 })
+    );
+    arepaChar.position.set(1.4, 0.38, -0.5);
+    arepaChar.rotation.y = 0.3;
+    dish.add(arepaChar);
+
+    // ── Steam particles (rising + fading, subtle) ──
+    const steamParticles = [];
+    for (let i = 0; i < 12; i++) {
+      const s = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07, 8, 6),
+        new THREE.MeshBasicMaterial({ color: 0xF5F2EA, transparent: true, opacity: 0 })
+      );
+      s.userData = {
+        baseX: (Math.random() - 0.5) * 1.4,
+        baseZ: (Math.random() - 0.5) * 1.1,
+        offset: Math.random() * 3,
+        speed: 0.32 + Math.random() * 0.3,
+        scaleBase: 0.5 + Math.random() * 0.6
+      };
+      dish.add(s);
+      steamParticles.push(s);
+    }
+
+    // ── Shadow disc underneath ────────────────────
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(2.2, 48),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = -0.15;
+    dish.add(shadow);
+
+    // ── Mouse parallax ────────────────────────────
+    let targetTiltX = 0, targetTiltY = 0;
+    wrap.addEventListener("pointermove", (e) => {
+      const r = wrap.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      targetTiltY = x * 0.6;
+      targetTiltX = -y * 0.25;
+    });
+    wrap.addEventListener("pointerleave", () => {
+      targetTiltX = 0;
+      targetTiltY = 0;
+    });
+
+    // ── Visibility guard ──────────────────────────
+    let isVisible = true;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { isVisible = e.isIntersecting; }, { threshold: 0 }).observe(wrap);
+    }
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / r.height;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const clock = new THREE.Clock();
+    const animate = () => {
+      requestAnimationFrame(animate);
+      if (!isVisible || document.hidden) return;
+      const t = clock.getElapsedTime();
+
+      // Auto-rotate + tilt + gentle float
+      const baseRot = 0.25 + t * 0.06;
+      dish.rotation.y += (baseRot + targetTiltY - dish.rotation.y) * 0.04;
+      dish.rotation.x += (targetTiltX - dish.rotation.x) * 0.04;
+      dish.position.y = Math.sin(t * 0.6) * 0.12;
+
+      // Steam rising — subtle, doesn't drift far above
+      for (const p of steamParticles) {
+        const u = p.userData;
+        const cycle = ((t * u.speed + u.offset) % 3) / 3;
+        p.position.x = u.baseX;
+        p.position.z = u.baseZ;
+        p.position.y = 0.55 + cycle * 1.4;
+        p.material.opacity = Math.sin(cycle * Math.PI) * 0.18;
+        p.scale.setScalar(u.scaleBase * (0.4 + cycle * 1.0));
+      }
+
+      // Reduced-motion: render single frame
+      if (reduceMotion) return;
+      renderer.render(scene, camera);
+    };
+    // Render at least one frame even under reduced-motion
+    renderer.render(scene, camera);
+    if (!reduceMotion) animate();
+  })();
+
+  // ─────────────────────────────────────────────────
+  // SCENE 2 — Section divider 3D star
+  // ─────────────────────────────────────────────────
+  (() => {
+    const canvas = document.getElementById("dividerFx");
+    if (!canvas || reduceMotion) return;
+    const wrap = canvas.parentElement;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
+    camera.position.z = 6.5;
+
+    scene.add(new THREE.AmbientLight(0x2a2030, 0.5));
+    const key = new THREE.DirectionalLight(0xFFD24A, 2.4);
+    key.position.set(2, 3, 4);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0xE63946, 1.2);
+    rim.position.set(-3, -2, -1);
+    scene.add(rim);
+    const fill = new THREE.PointLight(0xFFD24A, 12, 8, 2);
+    fill.position.set(0, 0, 2);
+    scene.add(fill);
+
+    // Build a 4-point star ✦ shape
+    const starShape = new THREE.Shape();
+    const points = 4;
+    const outer = 1.0;
+    const inner = 0.32;
+    for (let i = 0; i < points * 2; i++) {
+      const r = i % 2 === 0 ? outer : inner;
+      const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) starShape.moveTo(x, y);
+      else starShape.lineTo(x, y);
+    }
+    starShape.closePath();
+
+    const starGeo = new THREE.ExtrudeGeometry(starShape, {
+      depth: 0.35,
+      bevelEnabled: true,
+      bevelThickness: 0.08,
+      bevelSize: 0.08,
+      bevelSegments: 6,
+      curveSegments: 12
+    });
+    starGeo.center();
+
+    const starMat = new THREE.MeshStandardMaterial({
+      color: 0xFFD24A,
+      metalness: 0.4,
+      roughness: 0.32,
+      emissive: 0xE8B92E,
+      emissiveIntensity: 0.2
+    });
+
+    const star = new THREE.Mesh(starGeo, starMat);
+    scene.add(star);
+
+    // Outer ring of mono particles for context
+    const ringGroup = new THREE.Group();
+    scene.add(ringGroup);
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xF5F2EA, emissive: 0xF5F2EA, emissiveIntensity: 0.4, roughness: 0.4, transparent: true, opacity: 0.6 });
+    const ringGeo = new THREE.IcosahedronGeometry(0.04, 0);
+    const ringDots = [];
+    for (let i = 0; i < 32; i++) {
+      const m = new THREE.Mesh(ringGeo, ringMat);
+      const a = (i / 32) * Math.PI * 2;
+      m.position.set(Math.cos(a) * 2.2, Math.sin(a) * 0.4, Math.sin(a) * 2.2);
+      m.userData = { angle: a, radius: 2.2 };
+      ringGroup.add(m);
+      ringDots.push(m);
+    }
+
+    let mouseX = 0;
+    wrap.addEventListener("pointermove", (e) => {
+      const r = wrap.getBoundingClientRect();
+      mouseX = ((e.clientX - r.left) / r.width - 0.5) * 2;
+    });
+
+    let isVisible = true;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([e]) => { isVisible = e.isIntersecting; }, { threshold: 0 }).observe(wrap);
+    }
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      renderer.setSize(r.width, r.height, false);
+      camera.aspect = r.width / r.height;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    window.addEventListener("resize", resize);
+
+    const clock = new THREE.Clock();
+    const animate = () => {
+      requestAnimationFrame(animate);
+      if (!isVisible || document.hidden) return;
+      const t = clock.getElapsedTime();
+
+      star.rotation.y += (mouseX * 0.6 + t * 0.18 - star.rotation.y) * 0.03;
+      star.rotation.x = Math.sin(t * 0.5) * 0.18;
+      star.position.y = Math.sin(t * 0.7) * 0.06;
+
+      ringGroup.rotation.y -= 0.0015;
+      for (const d of ringDots) {
+        d.userData.angle += 0.0008;
+        const a = d.userData.angle;
+        d.position.set(
+          Math.cos(a) * d.userData.radius,
+          Math.sin(t * 0.6 + a * 3) * 0.25,
+          Math.sin(a) * d.userData.radius
+        );
+      }
+
+      renderer.render(scene, camera);
+    };
+    animate();
+  })();
+</script>
+
+</body>
+</html>
